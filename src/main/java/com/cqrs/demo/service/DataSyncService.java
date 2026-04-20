@@ -3,6 +3,8 @@ package com.cqrs.demo.service;
 import com.cqrs.demo.config.*;
 import com.cqrs.demo.entity.Product;
 import com.cqrs.demo.repository.ProductRepository;
+import org.slf4j.Logger; 
+import org.slf4j.LoggerFactory; 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.*;
 import org.springframework.stereotype.Service;
@@ -10,36 +12,49 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 
-
-
 @Service
 public class DataSyncService {
 
     @Autowired
     private ProductRepository repository;
 
+  
+    private static final Logger log = LoggerFactory.getLogger(DataSyncService.class);
+
     private LocalDateTime lastSyncTime = LocalDateTime.now().minusMinutes(5);
 
     @Scheduled(fixedDelay = 15000)
     public void syncData() {
 
+        log.info("Scheduler triggered ");
+
         try {
             // Step 1 → READ from WRITE DB
             DataSourceContext.set(DBType.WRITE);
+            log.info("Reading data from write db: {}", lastSyncTime);
+
             List<Product> products =
                     repository.findByUpdatedAtAfter(lastSyncTime);
 
+            log.info("Fetching {} records from write db", products.size());
+
             // Step 2 → WRITE into READ DB
             DataSourceContext.set(DBType.READ);
+            log.info("Writing {} records in read db", products.size());
+
             repository.saveAll(products);
+
+            log.info("Data successfully synced to read db");
 
             // Step 3 → update last sync time
             lastSyncTime = LocalDateTime.now();
+            log.info("Updated lastSyncTime to {}", lastSyncTime);
 
+        } catch (Exception ex) {
+            log.error("Error occurred during data sync", ex); 
         } finally {
-            DataSourceContext.clear(); // cleanup
+            DataSourceContext.clear(); 
+            log.info("DataSourceContext cleared after sync");
         }
     }
 }
-
-

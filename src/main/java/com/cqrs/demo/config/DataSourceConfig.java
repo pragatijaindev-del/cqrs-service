@@ -1,33 +1,35 @@
 package com.cqrs.demo.config;
 
 import com.zaxxer.hikari.HikariDataSource;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.*;
 
 import javax.sql.DataSource;
 import java.util.HashMap;
 import java.util.Map;
 
 @Configuration
+@RequiredArgsConstructor
+
+// central configuration for multiple datasources
 public class DataSourceConfig {
 
-    // WRITE DB (Master)
     @Bean
     @ConfigurationProperties("spring.datasource.write")
     public DataSource writeDataSource() {
         return new HikariDataSource();
     }
 
-    // READ DB (Replica)
     @Bean
     @ConfigurationProperties("spring.datasource.read")
     public DataSource readDataSource() {
         return new HikariDataSource();
     }
 
-    // Routing DataSource
+    
     @Bean
+    @Primary
     public DataSource dataSource() {
 
         Map<Object, Object> map = new HashMap<>();
@@ -36,10 +38,12 @@ public class DataSourceConfig {
 
         RoutingDataSource routing = new RoutingDataSource();
         routing.setTargetDataSources(map);
-
-        // Default fallback
         routing.setDefaultTargetDataSource(writeDataSource());
+
+        
+        routing.afterPropertiesSet();
 
         return routing;
     }
-}
+   
+    }

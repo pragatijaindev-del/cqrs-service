@@ -1,33 +1,21 @@
 spring:
-  application:
-    name: cqrs-service
-
-  # ---------------- DATASOURCE CONFIG ----------------
   datasource:
     write:
-      url: jdbc:mysql://localhost:3306/write_db
+      jdbc-url: jdbc:mysql://localhost:3306/write_db
       username: root
       password: root
       driver-class-name: com.mysql.cj.jdbc.Driver
 
     read:
-      url: jdbc:mysql://localhost:3306/read_db
+      jdbc-url: jdbc:mysql://localhost:3306/read_db
       username: root
       password: root
       driver-class-name: com.mysql.cj.jdbc.Driver
 
-  # ---------------- JPA CONFIG ----------------
   jpa:
     hibernate:
-      ddl-auto: update   # ⚠️ dev only (prod → none)
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
-        format_sql: true
-
-# ---------------- LOGGING ----------------
-logging:
-  level:
-    root: INFO
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+        dialect: org.hibernate.dialect.MySQLDialect
