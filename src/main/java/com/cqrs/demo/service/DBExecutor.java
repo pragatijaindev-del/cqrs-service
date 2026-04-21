@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import java.util.function.Supplier;
 
 @Component
+
+// wrapper class ensure correct db setoperation excute,cleanup
 public class DBExecutor {
 
     

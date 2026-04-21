@@ -2,12 +2,12 @@ package com.cqrs.demo.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
+// context holder which decide for current request which database should use		
 public class DataSourceContext {
 
     private static final Logger log = LoggerFactory.getLogger(DataSourceContext.class);
 
-    // ThreadLocal per request
+    // ThreadLocal per request db selection store
     private static final ThreadLocal<DBType> context = new ThreadLocal<>();
 
     // Set DB type

@@ -1,7 +1,7 @@
 package com.cqrs.demo.config;
 
 import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
-
+// handling dynamic b routing
 public class RoutingDataSource extends AbstractRoutingDataSource {
 
     @Override

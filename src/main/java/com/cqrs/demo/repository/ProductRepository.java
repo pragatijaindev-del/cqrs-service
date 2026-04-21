@@ -10,6 +10,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     List<Product> findByNameContainingIgnoreCase(String name);
 
-    // CQRS Batch Sync
+    // CQRS Batch Sync given time ke baad updated data dega
     List<Product> findByUpdatedAtAfter(LocalDateTime time);
 }

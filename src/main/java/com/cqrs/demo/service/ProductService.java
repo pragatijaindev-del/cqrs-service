@@ -48,7 +48,7 @@ public class ProductService {
     
     public List<ProductResponseDTO> getAllProducts() {
 
-        log.info("Service: Fetching all products");
+        log.info("Fetching all products");
 
         return dbExecutor.execute(DBType.READ, () -> {
 

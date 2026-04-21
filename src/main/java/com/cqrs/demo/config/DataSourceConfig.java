@@ -13,11 +13,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 
 // central configuration for multiple datasources
+//by using routingdatasource at runtime we are deciding which database will use
 public class DataSourceConfig {
 
     @Bean
-    @ConfigurationProperties("spring.datasource.write")
-    public DataSource writeDataSource() {
+    @ConfigurationProperties("spring.datasource.write")// yha se config uthake hikari connection create
+    public DataSource writeDataSource() {// write db connection
         return new HikariDataSource();
     }
 
@@ -30,18 +31,18 @@ public class DataSourceConfig {
     
     @Bean
     @Primary
-    public DataSource dataSource() {
+    public DataSource dataSource() {// dynamic datasource routing  provide
 
         Map<Object, Object> map = new HashMap<>();
         map.put(DBType.WRITE, writeDataSource());
         map.put(DBType.READ, readDataSource());
 
-        RoutingDataSource routing = new RoutingDataSource();
-        routing.setTargetDataSources(map);
-        routing.setDefaultTargetDataSource(writeDataSource());
+        RoutingDataSource routing = new RoutingDataSource(); //class which run time pr datasource decide krega
+        routing.setTargetDataSources(map);// dono db register
+        routing.setDefaultTargetDataSource(writeDataSource());// if fallback then write db
 
         
-        routing.afterPropertiesSet();
+        routing.afterPropertiesSet(); // this is spring lifecycle method ensures all property sets properly
 
         return routing;
     }
