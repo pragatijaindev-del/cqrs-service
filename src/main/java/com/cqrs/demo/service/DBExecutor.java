@@ -1,45 +1,52 @@
 package com.cqrs.demo.service;
 
-import com.cqrs.demo.config.DBType;
-import com.cqrs.demo.config.DataSourceContext;
-import org.slf4j.Logger; 
-import org.slf4j.LoggerFactory; 
-import org.springframework.stereotype.Component;
-
 import java.util.function.Supplier;
 
-@Component
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
-// wrapper class ensure correct db setoperation excute,cleanup
+import com.cqrs.demo.config.DBType;
+import com.cqrs.demo.config.DataSourceContext;
+import com.cqrs.demo.exception.CustomException;
+
+@Component
 public class DBExecutor {
 
-    
     private static final Logger log = LoggerFactory.getLogger(DBExecutor.class);
 
     public <T> T execute(DBType dbType, Supplier<T> action) {
 
-        log.info("DBExecutor: Switching to DB → {}", dbType); 
+        log.info(" Switching to DB → {}", dbType);
 
         try {
+            //  Setting DB context (
             DataSourceContext.set(dbType);
 
-            T result = action.get(); 
+            //Execute actual business logic
+            T result = action.get();
 
-            log.info("DBExecutor: Successfully executed on DB → {}", dbType); 
+            log.info(" Successfully executed on DB → {}", dbType);
 
             return result;
 
-        } catch (Exception ex) {
-
-            log.error("DBExecutor: Error while executing on DB → {}", dbType, ex); 
+        } catch (CustomException ex) {
+            //  Handle business exceptions 
+            log.error("business exception → {}", ex.getMessage());
 
             throw ex; 
 
+        } catch (Exception ex) {
+            // Handle system exceptions
+            log.error("system error on DB → {}", dbType, ex);
+
+            throw new RuntimeException("Database operation failed");
+
         } finally {
+            
+            DataSourceContext.clear();
 
-            DataSourceContext.clear(); 
-
-            log.info("DBExecutor: Cleared DB context"); 
+            log.info("Cleared DB context");
         }
     }
 }

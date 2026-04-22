@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
+
 @Entity
 @Table(name = "products")
 @Getter
@@ -26,6 +27,9 @@ public class Product {
     private Double price;
 
     private Integer quantity;
+    
+    @Column(name = "is_deleted")
+    private boolean isDeleted = false;
 
     
 

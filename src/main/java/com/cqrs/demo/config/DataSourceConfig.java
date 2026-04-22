@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Configuration
-@RequiredArgsConstructor
+
 
 // central configuration for multiple datasources
 //by using routingdatasource at runtime we are deciding which database will use

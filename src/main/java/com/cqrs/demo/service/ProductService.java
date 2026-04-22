@@ -3,10 +3,11 @@ package com.cqrs.demo.service;
 import com.cqrs.demo.config.DBType;
 import com.cqrs.demo.dto.*;
 import com.cqrs.demo.entity.Product;
+import com.cqrs.demo.exception.*;
 import com.cqrs.demo.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger; 
-import org.slf4j.LoggerFactory; 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,17 +20,20 @@ public class ProductService {
     private final ProductRepository repository;
     private final DBExecutor dbExecutor;
 
-    
     private static final Logger log = LoggerFactory.getLogger(ProductService.class);
 
     
     public ProductResponseDTO createProduct(ProductRequestDTO dto) {
 
-        log.info("Service: Creating product : {}", dto);
+        log.info("Creating product : {}", dto);
 
         return dbExecutor.execute(DBType.WRITE, () -> {
 
-            log.info("executing create request in write db");
+            log.info("Executing create request in WRITE DB");
+
+            if (dto.getQuantity() == 0) {
+                throw new OutOfStockException(dto.getName());
+            }
 
             Product product = new Product();
             product.setName(dto.getName());
@@ -39,12 +43,13 @@ public class ProductService {
 
             Product saved = repository.save(product);
 
-            log.info("Product saved in write db with id: {}", saved.getId());
+            log.info("Product saved in WRITE DB with id: {}", saved.getId());
 
             return mapToResponse(saved);
         });
     }
 
+    
     
     public List<ProductResponseDTO> getAllProducts() {
 
@@ -52,9 +57,9 @@ public class ProductService {
 
         return dbExecutor.execute(DBType.READ, () -> {
 
-            log.info("Executing READ on READ DB");
+            log.info("Executing get product on READ DB");
 
-            List<Product> products = repository.findAll();
+            List<Product> products = repository.findAllByIsDeletedFalse();
 
             log.info("Fetched {} records from READ DB", products.size());
 
@@ -64,20 +69,22 @@ public class ProductService {
         });
     }
 
-  
+    
     public ProductResponseDTO updateProduct(Long id, ProductRequestDTO dto) {
 
-        log.info(" Updating product with id: {}", id);
+        log.info("Updating product: {}", id);
 
         return dbExecutor.execute(DBType.WRITE, () -> {
 
-            log.info("executing update on write db for id: {}", id);
+            log.info("Executing update on WRITE DB for id: {}", id);
 
-            Product product = repository.findById(id)
-                    .orElseThrow(() -> {
-                        log.error("product not found with this  id: {}", id);
-                        return new RuntimeException("Product not found");
-                    });
+           
+            Product product = repository.findByIdAndIsDeletedFalse( id)
+                    .orElseThrow(() -> new ProductNotFoundException(id));
+
+            if (dto.getQuantity() == 0) {
+                throw new OutOfStockException(dto.getName());
+            }
 
             product.setName(dto.getName());
             product.setDescription(dto.getDescription());
@@ -86,33 +93,43 @@ public class ProductService {
 
             Product updated = repository.save(product);
 
-            log.info("Product updated successfully for this id: {}", id);
+            log.info("Product updated successfully for id: {}", id);
 
             return mapToResponse(updated);
         });
     }
 
-    // DELETE (WRITE)
+ 
     public void deleteProduct(Long id) {
 
-        log.info(" Deleting product with this id: {}", id);
+        log.info("Deleting product with id: {}", id);
 
         dbExecutor.execute(DBType.WRITE, () -> {
 
-            log.info("Executing delete on write db for id: {}", id);
+            log.info("Executing delete on WRITE DB for id: {}", id);
 
-            Product product = repository.findById(id)
-                    .orElseThrow(() -> {
-                        log.error("product not found for delete with id: {}", id);
-                        return new RuntimeException("Product not found");
-                    });
+            
+            Product product = repository.findByIdAndIsDeletedFalse(  id)
+                    .orElseThrow(() -> new ProductNotFoundException(id));
 
-            repository.delete(product);
+            
+            product.setDeleted(true);
+            repository.save(product);
 
-            log.info("product deleted successfully for id: {}", id);
+            log.info("Product soft deleted successfully for id: {}", id);
 
             return null;
         });
+    }
+
+ 
+    public void validateDelivery(String location) {
+
+        log.info("Validating delivery for location: {}", location);
+
+        if (!"MUMBAI".equalsIgnoreCase(location)) {
+            throw new NotDeliverableException(location);
+        }
     }
 
    
