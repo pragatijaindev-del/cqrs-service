@@ -3,7 +3,6 @@ package com.cqrs.demo.service;
 import com.cqrs.demo.dto.ProductRequestDTO;
 import com.cqrs.demo.dto.ProductResponseDTO;
 import com.cqrs.demo.entity.Product;
-import com.cqrs.demo.exception.NotDeliverableException;
 import com.cqrs.demo.exception.OutOfStockException;
 import com.cqrs.demo.exception.ProductNotFoundException;
 import com.cqrs.demo.repository.write.WriteRepository;
@@ -25,7 +24,7 @@ public class ProductService {
 
     // WRITE DB
     @Transactional(transactionManager = "writeTransactionManager")
-    public ProductResponseDTO createProduct(ProductRequestDTO dto) {
+    public ProductResponseDTO createProduct(ProductRequestDTO dto) {// This method creates a new product in the WRITE DB. It checks if the quantity is zero and throws an exception if it is. Otherwise, it saves the product and returns a response DTO.
 
         log.info("Creating product : {}", dto);
 
@@ -50,29 +49,29 @@ public class ProductService {
 
     // READ DB
     @Transactional(
-            transactionManager = "readTransactionManager",
+            transactionManager = "readTransactionManager",// This method fetches all active products from the READ DB. It is marked as read-only to optimize performance and prevent accidental modifications to the database.
             readOnly = true
     )
     public List<ProductResponseDTO> getAllProducts() {
 
         log.info("Fetching products from READ DB");
 
-        return readRepository.findAllByIsDeletedFalse()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return readRepository.findAllByIsDeletedFalse()// fetch active products from READ DB
+                .stream()// convert each product entity to a response DTO
+                .map(this::mapToResponse)// map each product to a response DTO
+                .toList();// collect the results into a list and return
     }
 
     // WRITE DB
-    @Transactional(transactionManager = "writeTransactionManager")
+    @Transactional(transactionManager = "writeTransactionManager")// This method updates an existing product in the WRITE DB. It first checks if the product exists and is not deleted. If the product is found, it updates the fields and saves it back to the database. Finally, it returns a response DTO with the updated information.
     public ProductResponseDTO updateProduct(
             Long id,
             ProductRequestDTO dto
     ) {
 
         Product product = writeRepository
-                .findByIdAndIsDeletedFalse(id)
-                .orElseThrow(() ->
+                .findByIdAndIsDeletedFalse(id)// fetch the product by id from WRITE DB, ensuring it is not marked as deleted
+                .orElseThrow(() ->//
                         new ProductNotFoundException(id));
 
         product.setName(dto.getName());
@@ -97,7 +96,7 @@ public class ProductService {
                 .orElseThrow(() ->
                         new ProductNotFoundException(id));
 
-        product.setDeleted(true);
+        product.setDeleted(true);// mark the product as deleted instead of physically removing it from the database
 
         writeRepository.save(product);
 
@@ -105,13 +104,6 @@ public class ProductService {
                 id);
     }
 
-    public void validateDelivery(String location) {
-
-        if (!"MUMBAI".equalsIgnoreCase(location)) {
-
-            throw new NotDeliverableException(location);
-        }
-    }
 
     private ProductResponseDTO mapToResponse(Product product) {
 

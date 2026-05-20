@@ -15,7 +15,8 @@ public interface ReadRepository
 
     // UPSERT(insert+upate+sync into READ DB)
     @Transactional(transactionManager = "readTransactionManager")
-    @Modifying
+    @Modifying // Needed for write operations tells spring data jpa that this query will modify data
+    //execute native SQL query to perform UPSERT operation
     @Query(value = """
             INSERT INTO products (
                 id,
@@ -27,7 +28,8 @@ public interface ReadRepository
                 updated_at,
                 is_deleted
             )
-            VALUES (
+            
+            VALUES ( 
                 :#{#p.id},
                 :#{#p.name},
                 :#{#p.description},

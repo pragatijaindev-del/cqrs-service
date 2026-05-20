@@ -21,7 +21,7 @@ public class DataSyncService {
     private final ProductSyncWriter productSyncWriter;
 
     private LocalDateTime lastSyncTime =
-            LocalDateTime.now().minusMinutes(5);
+            LocalDateTime.now().minusMinutes(5);// fetch records updated in last 5 minutes on first run
 
     @Scheduled(fixedDelay = 15000)
     public void syncData() {
@@ -43,15 +43,15 @@ public class DataSyncService {
             productSyncWriter.syncToReadDb(products);
 
             log.info("Data synced successfully");
+//Incremental sync - update lastSyncTime to the latest updatedAt from fetched records
+            lastSyncTime = products.stream()// fetch product list
+                    .map(Product::getUpdatedAt)// get latest update time
+                    .max(LocalDateTime::compareTo)// get max update time
+                    .orElse(lastSyncTime);// if no records, keep last sync time unchanged
 
-            lastSyncTime = products.stream()
-                    .map(Product::getUpdatedAt)
-                    .max(LocalDateTime::compareTo)
-                    .orElse(lastSyncTime);
+        } catch (Exception ex) {// catch any exception to prevent scheduler from crashing
 
-        } catch (Exception ex) {
-
-            log.error("Error occurred during sync", ex);
+            log.error("Error occurred during sync", ex);//
         }
     }
 }

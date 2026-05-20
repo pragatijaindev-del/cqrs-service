@@ -18,12 +18,12 @@ public class ProductSyncWriter {
 
     private final ReadRepository readRepository;
 
-    @Transactional(transactionManager = "readTransactionManager")
+    @Transactional(transactionManager = "readTransactionManager")// This method performs UPSERT operation to sync data into READ DB
     public void syncToReadDb(List<Product> products) {
 
-        products.forEach(readRepository::upsert);
+        products.forEach(readRepository::upsert);// upsert each product into READ DB
 
         log.info("Upserted {} records into READ DB",
-                products.size());
+                products.size());// log the number of records synced
     }
 }
